@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ASXAR_AZAM</string>
+    <string name="overlay_channel_name">ASXAR_AZAM Floating Panel</string>
+    <string name="overlay_channel_desc">Keeps the user-enabled floating companion HUD visible over supported apps.</string>
+    <string name="overlay_notif_title">ASXAR_AZAM Overlay Active</string>
+    <string name="overlay_notif_text">Tap to return to ASXAR_AZAM or collapse the floating HUD.</string>
+</resources>
