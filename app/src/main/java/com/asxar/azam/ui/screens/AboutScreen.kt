@@ -40,20 +40,20 @@ fun AboutScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         AsxarScreenHeader(
-            title = "About ASXAR_AZAM",
+            title = "About Brawl Stars Client",
             subtitle = "Version ${BuildConfig.VERSION_NAME} · ${BuildConfig.APPLICATION_ID}",
             onBack = onBack
         )
 
         AsxarCard(borderColor = primary.copy(alpha = 0.4f)) {
             Text(
-                text = "Fair-Play Architecture",
+                text = "Real Brawl Stars Companion Features",
                 style = MaterialTheme.typography.titleMedium,
                 color = primary
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "ASXAR_AZAM is a standalone Android companion built with Kotlin, Jetpack Compose, and Material 3. It launches the official Brawl Stars application via standard Android Intents and provides a user-controlled WindowManager floating HUD, standalone aim calibration, on-device screenshot diagnostics, and real hardware telemetry.",
+                text = "Brawl Stars Client launches official Brawl Stars (com.supercell.brawlstars) via standard Android Intents, renders a live WindowManager HUD overlay (FPS, Refresh Hz, RAM, Battery/Temp), runs on-device MediaProjection Screen Detection, and applies official Android 120Hz/Performance display APIs.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = AsxarColors.TextSecondary
             )
@@ -61,13 +61,13 @@ fun AboutScreen(
 
         AsxarCard(borderColor = secondary.copy(alpha = 0.4f)) {
             Text(
-                text = "No Game Modification Policy",
+                text = "Training Mode & Fair-Play Policy",
                 style = MaterialTheme.typography.titleMedium,
                 color = secondary
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "This application does not modify Brawl Stars game files, read or write game memory, hook processes, or automate gameplay inputs in online matches. Safe-Zone clamping keeps the floating panel clear of movement and attack controls.",
+                text = "Auto Aim, Trigger Bot, Auto Dodge, ESP, and Aim Settings operate strictly inside the built-in Training Mode simulation arena. This app never modifies Brawl Stars files, never reads/writes game memory, and never automates inputs in live Supercell matches.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = AsxarColors.TextSecondary
             )

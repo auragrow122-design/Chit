@@ -116,6 +116,12 @@ enum class GamePanelModule(
         title = "Screen Detection",
         subtitle = "MediaProjection & enemy highlight",
         icon = Icons.Default.Radar
+    ),
+    TRAINING_CLIENT(
+        route = "panel/training_client",
+        title = "Training Client",
+        subtitle = "Auto Aim, Trigger, Dodge & ESP sim",
+        icon = Icons.Default.CenterFocusStrong
     )
 }
 
@@ -157,6 +163,7 @@ fun GamePanelScreen(
                     GamePanelModule.TRIGGER_BOT -> if (state.triggerBotSimEnabled) "ACTIVE" else "SIM"
                     GamePanelModule.FORCE_120_FPS -> if (state.force120FpsEnabled) "ENABLE" else "OFF"
                     GamePanelModule.SCREEN_DETECTION -> if (state.screenDetectionRunning) "LIVE" else "READY"
+                    GamePanelModule.TRAINING_CLIENT -> if (state.tcAutoAimEnabled || state.tcEspEnabled) "ACTIVE" else "SIM"
                     else -> "OPEN"
                 }
 

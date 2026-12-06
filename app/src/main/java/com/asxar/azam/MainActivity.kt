@@ -45,6 +45,7 @@ import com.asxar.azam.ui.screens.panels.LegitModePanel
 import com.asxar.azam.ui.screens.panels.PerformanceMonitorPanel
 import com.asxar.azam.ui.screens.panels.PlayerStatisticsPanel
 import com.asxar.azam.ui.screens.panels.ScreenDetectionPanel
+import com.asxar.azam.ui.screens.panels.TrainingClientPanel
 import com.asxar.azam.ui.screens.panels.TriggerBotSimPanel
 import com.asxar.azam.ui.screens.panels.VisualOverlayPanel
 import com.asxar.azam.ui.theme.AsxarAzamTheme
@@ -149,6 +150,7 @@ private fun AsxarNavHost(
                 onOpenForce120Fps = { navController.navigate(GamePanelModule.FORCE_120_FPS.route) },
                 onOpenGamePanel = { navController.navigate("game_panel") },
                 onOpenTriggerBot = { navController.navigate(GamePanelModule.TRIGGER_BOT.route) },
+                onOpenTrainingClient = { navController.navigate(GamePanelModule.TRAINING_CLIENT.route) },
                 onOpenSettings = { navController.navigate("settings") },
                 onOpenAbout = { navController.navigate("about") },
                 onExitApp = onExitApp
@@ -267,6 +269,14 @@ private fun AsxarNavHost(
                 state = state,
                 prefs = prefs,
                 hasOverlayPermission = hasOverlayPermission,
+                onBack = { navController.popBackStack() }
+            )
+        }
+
+        composable(GamePanelModule.TRAINING_CLIENT.route) {
+            TrainingClientPanel(
+                state = state,
+                prefs = prefs,
                 onBack = { navController.popBackStack() }
             )
         }

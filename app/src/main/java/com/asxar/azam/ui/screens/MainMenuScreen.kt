@@ -80,6 +80,7 @@ fun MainMenuScreen(
     onOpenForce120Fps: () -> Unit,
     onOpenGamePanel: () -> Unit,
     onOpenTriggerBot: () -> Unit,
+    onOpenTrainingClient: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenAbout: () -> Unit,
     onExitApp: () -> Unit
@@ -210,15 +211,15 @@ fun MainMenuScreen(
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "ASXAR_AZAM",
-                            style = MaterialTheme.typography.headlineLarge.copy(
+                            text = "BRAWL STARS CLIENT",
+                            style = MaterialTheme.typography.headlineMedium.copy(
                                 fontWeight = FontWeight.ExtraBold,
-                                letterSpacing = 1.2.sp
+                                letterSpacing = 1.0.sp
                             ),
                             color = AsxarColors.TextPrimary
                         )
                         Text(
-                            text = "Gaming Dashboard · Fair-Play Companion",
+                            text = "com.supercell.brawlstars Companion · ASXAR_AZAM Engine",
                             style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
                             color = primary
                         )
@@ -296,6 +297,27 @@ fun MainMenuScreen(
                     )
                 }
             }
+        }
+
+        // Clear Capability Disclosure: Real Brawl Stars Integration vs Training Mode
+        AsxarCard(borderColor = secondary.copy(alpha = 0.5f)) {
+            Text(
+                text = "REAL vs TRAINING MODE",
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                color = secondary
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = "REAL (поверх Brawl Stars): запуск официальной игры, плавающий HUD-оверлей (FPS / Hz / RAM / °C), Force 120 FPS (система) и Screen Detection через MediaProjection.",
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                color = AsxarColors.NeonEmerald
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = "TRAINING MODE (только в симуляции): Auto Aim, Trigger Bot, Auto Dodge и ESP работают только внутри тренировочной арены и не вмешиваются в настоящую Brawl Stars.",
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                color = AsxarColors.TextSecondary
+            )
         }
 
         // Primary Launch Button: PLAY BRAWL STARS
@@ -485,6 +507,15 @@ fun MainMenuScreen(
             icon = Icons.Default.CenterFocusStrong,
             accent = if (state.triggerBotSimEnabled) AsxarColors.NeonEmerald else secondary,
             onClick = onOpenTriggerBot
+        )
+
+        // Dedicated TRAINING CLIENT Entry (Isolated Training Mode)
+        MenuRowButton(
+            title = "TRAINING MODE (CLIENT)",
+            subtitle = "Демо-тренажёр · Auto Aim, Trigger Bot, Auto Dodge, ESP & Configs (${state.tcActivePresetName}) · Не влияет на реальную игру",
+            icon = Icons.Default.CenterFocusStrong,
+            accent = AsxarColors.NeonCrimson,
+            onClick = onOpenTrainingClient
         )
 
         // Main Menu Navigation Items

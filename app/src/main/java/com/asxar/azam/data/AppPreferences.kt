@@ -10,10 +10,25 @@ import java.util.Date
 import java.util.Locale
 
 enum class AccentTheme(val label: String) {
+    RED_PURPLE("Red & Purple"),
     RED_BLUE("Red & Blue"),
     NEON_BLUE("Neon Blue"),
     NEON_PURPLE("Neon Purple"),
     DUAL_CYBER("Dual Cyber")
+}
+
+enum class TargetSelectionMode(val label: String) {
+    CLOSEST_CROSSHAIR("Crosshair"),
+    LOWEST_HP("Lowest HP"),
+    NEAREST_DISTANCE("Nearest")
+}
+
+enum class DodgeDirectionMode(val label: String) {
+    SMART_AUTO("Smart Auto"),
+    PERPENDICULAR("90° Strafe"),
+    STRAFE_LEFT("Left"),
+    STRAFE_RIGHT("Right"),
+    BACKSTEP("Backstep")
 }
 
 data class AsxarState(
@@ -27,7 +42,7 @@ data class AsxarState(
     val showFpsInOverlay: Boolean = true,
     val showRamInOverlay: Boolean = true,
     val showBatteryInOverlay: Boolean = true,
-    val accentTheme: AccentTheme = AccentTheme.RED_BLUE,
+    val accentTheme: AccentTheme = AccentTheme.RED_PURPLE,
     val neonGlowIntensity: Float = 0.85f,
     val cornerRadiusDp: Int = 16,
     val compactTextScale: Float = 1.0f,
@@ -42,6 +57,23 @@ data class AsxarState(
     val triggerBotAutoShootEnabled: Boolean = true,
     val triggerBotSensitivity: Float = 0.65f,
     val triggerBotReactionDelayMs: Int = 90,
+    val tcAutoAimEnabled: Boolean = true,
+    val tcAimRadiusPx: Int = 220,
+    val tcAimSpeed: Float = 0.72f,
+    val tcAimFovDeg: Int = 95,
+    val tcAimSmoothness: Float = 0.45f,
+    val tcTargetSelection: TargetSelectionMode = TargetSelectionMode.CLOSEST_CROSSHAIR,
+    val tcTriggerBotEnabled: Boolean = true,
+    val tcTriggerDelayMs: Int = 65,
+    val tcTriggerSensitivity: Float = 0.70f,
+    val tcAutoDodgeEnabled: Boolean = true,
+    val tcDodgeDirection: DodgeDirectionMode = DodgeDirectionMode.SMART_AUTO,
+    val tcDodgeReactionMs: Int = 110,
+    val tcEspEnabled: Boolean = true,
+    val tcEspShowDistance: Boolean = true,
+    val tcEspShowHealth: Boolean = true,
+    val tcEspShowBoxes: Boolean = true,
+    val tcActivePresetName: String = "Balanced Arena",
     val screenDetectionRunning: Boolean = false,
     val enemyDetectionEnabled: Boolean = true,
     val enemyHighlightEnabled: Boolean = true,
@@ -72,9 +104,17 @@ class AppPreferences private constructor(context: Context) {
     val state: StateFlow<AsxarState> = _state.asStateFlow()
 
     private fun loadFromPrefs(): AsxarState {
-        val themeName = prefs.getString(KEY_ACCENT_THEME, AccentTheme.RED_BLUE.name)
+        val themeName = prefs.getString(KEY_ACCENT_THEME, AccentTheme.RED_PURPLE.name)
         val theme = runCatching { AccentTheme.valueOf(themeName ?: "") }
-            .getOrDefault(AccentTheme.RED_BLUE)
+            .getOrDefault(AccentTheme.RED_PURPLE)
+
+        val targetModeName = prefs.getString(KEY_TC_TARGET_MODE, TargetSelectionMode.CLOSEST_CROSSHAIR.name)
+        val targetMode = runCatching { TargetSelectionMode.valueOf(targetModeName ?: "") }
+            .getOrDefault(TargetSelectionMode.CLOSEST_CROSSHAIR)
+
+        val dodgeModeName = prefs.getString(KEY_TC_DODGE_DIR, DodgeDirectionMode.SMART_AUTO.name)
+        val dodgeMode = runCatching { DodgeDirectionMode.valueOf(dodgeModeName ?: "") }
+            .getOrDefault(DodgeDirectionMode.SMART_AUTO)
 
         val savedLogs = prefs.getString(KEY_EVENT_LOGS, "")
             ?.split("\n")
@@ -107,6 +147,23 @@ class AppPreferences private constructor(context: Context) {
             triggerBotAutoShootEnabled = prefs.getBoolean(KEY_TRIGGER_AUTO_SHOOT, true),
             triggerBotSensitivity = prefs.getFloat(KEY_TRIGGER_SIM_SENS, 0.65f).coerceIn(0.2f, 1.0f),
             triggerBotReactionDelayMs = prefs.getInt(KEY_TRIGGER_REACTION_DELAY, 90).coerceIn(0, 400),
+            tcAutoAimEnabled = prefs.getBoolean(KEY_TC_AUTO_AIM, true),
+            tcAimRadiusPx = prefs.getInt(KEY_TC_AIM_RADIUS, 220).coerceIn(80, 340),
+            tcAimSpeed = prefs.getFloat(KEY_TC_AIM_SPEED, 0.72f).coerceIn(0.15f, 1.0f),
+            tcAimFovDeg = prefs.getInt(KEY_TC_AIM_FOV, 95).coerceIn(30, 180),
+            tcAimSmoothness = prefs.getFloat(KEY_TC_AIM_SMOOTH, 0.45f).coerceIn(0.05f, 0.95f),
+            tcTargetSelection = targetMode,
+            tcTriggerBotEnabled = prefs.getBoolean(KEY_TC_TRIGGER_BOT, true),
+            tcTriggerDelayMs = prefs.getInt(KEY_TC_TRIGGER_DELAY, 65).coerceIn(0, 350),
+            tcTriggerSensitivity = prefs.getFloat(KEY_TC_TRIGGER_SENS, 0.70f).coerceIn(0.2f, 1.0f),
+            tcAutoDodgeEnabled = prefs.getBoolean(KEY_TC_AUTO_DODGE, true),
+            tcDodgeDirection = dodgeMode,
+            tcDodgeReactionMs = prefs.getInt(KEY_TC_DODGE_REACTION, 110).coerceIn(40, 350),
+            tcEspEnabled = prefs.getBoolean(KEY_TC_ESP, true),
+            tcEspShowDistance = prefs.getBoolean(KEY_TC_ESP_DIST, true),
+            tcEspShowHealth = prefs.getBoolean(KEY_TC_ESP_HP, true),
+            tcEspShowBoxes = prefs.getBoolean(KEY_TC_ESP_BOXES, true),
+            tcActivePresetName = prefs.getString(KEY_TC_ACTIVE_PRESET, "Balanced Arena") ?: "Balanced Arena",
             screenDetectionRunning = false,
             enemyDetectionEnabled = prefs.getBoolean(KEY_ENEMY_DETECTION, true),
             enemyHighlightEnabled = prefs.getBoolean(KEY_ENEMY_HIGHLIGHT, true),
@@ -139,6 +196,174 @@ class AppPreferences private constructor(context: Context) {
             val merged = (listOf(entry) + current.eventLogs).take(30)
             current.copy(eventLogs = merged)
         }
+    }
+
+    fun saveTrainingPreset(slot: Int, customName: String? = null) {
+        val s = _state.value
+        val presetName = customName?.takeIf { it.isNotBlank() } ?: when (slot) {
+            1 -> "Slot 1 · Legit"
+            2 -> "Slot 2 · Arena"
+            else -> "Slot 3 · Reflex"
+        }
+        val payload = listOf(
+            presetName,
+            s.tcAutoAimEnabled,
+            s.tcAimRadiusPx,
+            s.tcAimSpeed,
+            s.tcAimFovDeg,
+            s.tcAimSmoothness,
+            s.tcTargetSelection.name,
+            s.tcTriggerBotEnabled,
+            s.tcTriggerDelayMs,
+            s.tcTriggerSensitivity,
+            s.tcAutoDodgeEnabled,
+            s.tcDodgeDirection.name,
+            s.tcDodgeReactionMs,
+            s.tcEspEnabled,
+            s.tcEspShowDistance,
+            s.tcEspShowHealth,
+            s.tcEspShowBoxes
+        ).joinToString("|")
+        prefs.edit().putString("$KEY_TC_PRESET_PREFIX$slot", payload).apply()
+        update { it.copy(tcActivePresetName = presetName) }
+        appendLog("Saved Training Config '$presetName' to slot $slot")
+    }
+
+    fun getPresetDisplayName(slot: Int): String {
+        val raw = prefs.getString("$KEY_TC_PRESET_PREFIX$slot", null)
+        if (!raw.isNullOrBlank()) {
+            val parts = raw.split("|")
+            if (parts.isNotEmpty() && parts[0].isNotBlank()) return parts[0]
+        }
+        return when (slot) {
+            1 -> "Legit Practice"
+            2 -> "Balanced Arena"
+            else -> "Max Reflex"
+        }
+    }
+
+    fun loadTrainingPreset(slot: Int) {
+        val raw = prefs.getString("$KEY_TC_PRESET_PREFIX$slot", null)
+        if (raw.isNullOrBlank()) {
+            when (slot) {
+                1 -> update {
+                    it.copy(
+                        tcAutoAimEnabled = true,
+                        tcAimRadiusPx = 175,
+                        tcAimSpeed = 0.42f,
+                        tcAimFovDeg = 65,
+                        tcAimSmoothness = 0.72f,
+                        tcTargetSelection = TargetSelectionMode.CLOSEST_CROSSHAIR,
+                        tcTriggerBotEnabled = true,
+                        tcTriggerDelayMs = 120,
+                        tcTriggerSensitivity = 0.55f,
+                        tcAutoDodgeEnabled = true,
+                        tcDodgeDirection = DodgeDirectionMode.PERPENDICULAR,
+                        tcDodgeReactionMs = 150,
+                        tcEspEnabled = true,
+                        tcEspShowDistance = true,
+                        tcEspShowHealth = true,
+                        tcEspShowBoxes = true,
+                        tcActivePresetName = "Legit Practice"
+                    )
+                }
+                2 -> update {
+                    it.copy(
+                        tcAutoAimEnabled = true,
+                        tcAimRadiusPx = 220,
+                        tcAimSpeed = 0.72f,
+                        tcAimFovDeg = 95,
+                        tcAimSmoothness = 0.45f,
+                        tcTargetSelection = TargetSelectionMode.CLOSEST_CROSSHAIR,
+                        tcTriggerBotEnabled = true,
+                        tcTriggerDelayMs = 65,
+                        tcTriggerSensitivity = 0.70f,
+                        tcAutoDodgeEnabled = true,
+                        tcDodgeDirection = DodgeDirectionMode.SMART_AUTO,
+                        tcDodgeReactionMs = 110,
+                        tcEspEnabled = true,
+                        tcEspShowDistance = true,
+                        tcEspShowHealth = true,
+                        tcEspShowBoxes = true,
+                        tcActivePresetName = "Balanced Arena"
+                    )
+                }
+                else -> update {
+                    it.copy(
+                        tcAutoAimEnabled = true,
+                        tcAimRadiusPx = 310,
+                        tcAimSpeed = 0.98f,
+                        tcAimFovDeg = 165,
+                        tcAimSmoothness = 0.14f,
+                        tcTargetSelection = TargetSelectionMode.LOWEST_HP,
+                        tcTriggerBotEnabled = true,
+                        tcTriggerDelayMs = 20,
+                        tcTriggerSensitivity = 0.90f,
+                        tcAutoDodgeEnabled = true,
+                        tcDodgeDirection = DodgeDirectionMode.SMART_AUTO,
+                        tcDodgeReactionMs = 55,
+                        tcEspEnabled = true,
+                        tcEspShowDistance = true,
+                        tcEspShowHealth = true,
+                        tcEspShowBoxes = true,
+                        tcActivePresetName = "Max Reflex"
+                    )
+                }
+            }
+            appendLog("Loaded built-in preset slot $slot")
+            return
+        }
+
+        val p = raw.split("|")
+        if (p.size >= 17) {
+            update { current ->
+                current.copy(
+                    tcActivePresetName = p[0],
+                    tcAutoAimEnabled = p[1].toBooleanStrictOrNull() ?: current.tcAutoAimEnabled,
+                    tcAimRadiusPx = p[2].toIntOrNull()?.coerceIn(80, 340) ?: current.tcAimRadiusPx,
+                    tcAimSpeed = p[3].toFloatOrNull()?.coerceIn(0.15f, 1.0f) ?: current.tcAimSpeed,
+                    tcAimFovDeg = p[4].toIntOrNull()?.coerceIn(30, 180) ?: current.tcAimFovDeg,
+                    tcAimSmoothness = p[5].toFloatOrNull()?.coerceIn(0.05f, 0.95f) ?: current.tcAimSmoothness,
+                    tcTargetSelection = runCatching { TargetSelectionMode.valueOf(p[6]) }.getOrDefault(current.tcTargetSelection),
+                    tcTriggerBotEnabled = p[7].toBooleanStrictOrNull() ?: current.tcTriggerBotEnabled,
+                    tcTriggerDelayMs = p[8].toIntOrNull()?.coerceIn(0, 350) ?: current.tcTriggerDelayMs,
+                    tcTriggerSensitivity = p[9].toFloatOrNull()?.coerceIn(0.2f, 1.0f) ?: current.tcTriggerSensitivity,
+                    tcAutoDodgeEnabled = p[10].toBooleanStrictOrNull() ?: current.tcAutoDodgeEnabled,
+                    tcDodgeDirection = runCatching { DodgeDirectionMode.valueOf(p[11]) }.getOrDefault(current.tcDodgeDirection),
+                    tcDodgeReactionMs = p[12].toIntOrNull()?.coerceIn(40, 350) ?: current.tcDodgeReactionMs,
+                    tcEspEnabled = p[13].toBooleanStrictOrNull() ?: current.tcEspEnabled,
+                    tcEspShowDistance = p[14].toBooleanStrictOrNull() ?: current.tcEspShowDistance,
+                    tcEspShowHealth = p[15].toBooleanStrictOrNull() ?: current.tcEspShowHealth,
+                    tcEspShowBoxes = p[16].toBooleanStrictOrNull() ?: current.tcEspShowBoxes
+                )
+            }
+            appendLog("Loaded Training Config '${p[0]}'")
+        }
+    }
+
+    fun resetTrainingDefaults() {
+        update {
+            it.copy(
+                tcAutoAimEnabled = true,
+                tcAimRadiusPx = 220,
+                tcAimSpeed = 0.72f,
+                tcAimFovDeg = 95,
+                tcAimSmoothness = 0.45f,
+                tcTargetSelection = TargetSelectionMode.CLOSEST_CROSSHAIR,
+                tcTriggerBotEnabled = true,
+                tcTriggerDelayMs = 65,
+                tcTriggerSensitivity = 0.70f,
+                tcAutoDodgeEnabled = true,
+                tcDodgeDirection = DodgeDirectionMode.SMART_AUTO,
+                tcDodgeReactionMs = 110,
+                tcEspEnabled = true,
+                tcEspShowDistance = true,
+                tcEspShowHealth = true,
+                tcEspShowBoxes = true,
+                tcActivePresetName = "Balanced Arena"
+            )
+        }
+        appendLog("Training Client settings reset to Balanced Arena")
     }
 
     fun recordAimDrill(reactionMs: Int, accuracyPct: Int) {
@@ -202,6 +427,23 @@ class AppPreferences private constructor(context: Context) {
             .putBoolean(KEY_TRIGGER_AUTO_SHOOT, s.triggerBotAutoShootEnabled)
             .putFloat(KEY_TRIGGER_SIM_SENS, s.triggerBotSensitivity)
             .putInt(KEY_TRIGGER_REACTION_DELAY, s.triggerBotReactionDelayMs)
+            .putBoolean(KEY_TC_AUTO_AIM, s.tcAutoAimEnabled)
+            .putInt(KEY_TC_AIM_RADIUS, s.tcAimRadiusPx)
+            .putFloat(KEY_TC_AIM_SPEED, s.tcAimSpeed)
+            .putInt(KEY_TC_AIM_FOV, s.tcAimFovDeg)
+            .putFloat(KEY_TC_AIM_SMOOTH, s.tcAimSmoothness)
+            .putString(KEY_TC_TARGET_MODE, s.tcTargetSelection.name)
+            .putBoolean(KEY_TC_TRIGGER_BOT, s.tcTriggerBotEnabled)
+            .putInt(KEY_TC_TRIGGER_DELAY, s.tcTriggerDelayMs)
+            .putFloat(KEY_TC_TRIGGER_SENS, s.tcTriggerSensitivity)
+            .putBoolean(KEY_TC_AUTO_DODGE, s.tcAutoDodgeEnabled)
+            .putString(KEY_TC_DODGE_DIR, s.tcDodgeDirection.name)
+            .putInt(KEY_TC_DODGE_REACTION, s.tcDodgeReactionMs)
+            .putBoolean(KEY_TC_ESP, s.tcEspEnabled)
+            .putBoolean(KEY_TC_ESP_DIST, s.tcEspShowDistance)
+            .putBoolean(KEY_TC_ESP_HP, s.tcEspShowHealth)
+            .putBoolean(KEY_TC_ESP_BOXES, s.tcEspShowBoxes)
+            .putString(KEY_TC_ACTIVE_PRESET, s.tcActivePresetName)
             .putBoolean(KEY_ENEMY_DETECTION, s.enemyDetectionEnabled)
             .putBoolean(KEY_ENEMY_HIGHLIGHT, s.enemyHighlightEnabled)
             .putBoolean(KEY_DETECTION_ALERT, s.detectionAlertEnabled)
@@ -247,6 +489,24 @@ class AppPreferences private constructor(context: Context) {
         private const val KEY_TRIGGER_AUTO_SHOOT = "trigger_auto_shoot"
         private const val KEY_TRIGGER_SIM_SENS = "trigger_sim_sens"
         private const val KEY_TRIGGER_REACTION_DELAY = "trigger_reaction_delay"
+        private const val KEY_TC_AUTO_AIM = "tc_auto_aim"
+        private const val KEY_TC_AIM_RADIUS = "tc_aim_radius"
+        private const val KEY_TC_AIM_SPEED = "tc_aim_speed"
+        private const val KEY_TC_AIM_FOV = "tc_aim_fov"
+        private const val KEY_TC_AIM_SMOOTH = "tc_aim_smooth"
+        private const val KEY_TC_TARGET_MODE = "tc_target_mode"
+        private const val KEY_TC_TRIGGER_BOT = "tc_trigger_bot"
+        private const val KEY_TC_TRIGGER_DELAY = "tc_trigger_delay"
+        private const val KEY_TC_TRIGGER_SENS = "tc_trigger_sens"
+        private const val KEY_TC_AUTO_DODGE = "tc_auto_dodge"
+        private const val KEY_TC_DODGE_DIR = "tc_dodge_dir"
+        private const val KEY_TC_DODGE_REACTION = "tc_dodge_reaction"
+        private const val KEY_TC_ESP = "tc_esp"
+        private const val KEY_TC_ESP_DIST = "tc_esp_dist"
+        private const val KEY_TC_ESP_HP = "tc_esp_hp"
+        private const val KEY_TC_ESP_BOXES = "tc_esp_boxes"
+        private const val KEY_TC_ACTIVE_PRESET = "tc_active_preset"
+        private const val KEY_TC_PRESET_PREFIX = "tc_preset_slot_"
         private const val KEY_ENEMY_DETECTION = "enemy_detection"
         private const val KEY_ENEMY_HIGHLIGHT = "enemy_highlight"
         private const val KEY_DETECTION_ALERT = "detection_alert"

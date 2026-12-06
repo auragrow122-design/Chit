@@ -20,5 +20,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "ASXAR_AZAM"
+rootProject.name = "BrawlStarsClient"
 include(":app")

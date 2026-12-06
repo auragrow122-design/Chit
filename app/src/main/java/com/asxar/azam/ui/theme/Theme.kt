@@ -27,6 +27,7 @@ object AsxarColors {
 }
 
 fun primaryAccentFor(theme: AccentTheme): Color = when (theme) {
+    AccentTheme.RED_PURPLE -> AsxarColors.NeonCrimson
     AccentTheme.RED_BLUE -> AsxarColors.NeonBlue
     AccentTheme.NEON_BLUE -> AsxarColors.NeonBlue
     AccentTheme.NEON_PURPLE -> AsxarColors.NeonPurple
@@ -34,6 +35,7 @@ fun primaryAccentFor(theme: AccentTheme): Color = when (theme) {
 }
 
 fun secondaryAccentFor(theme: AccentTheme): Color = when (theme) {
+    AccentTheme.RED_PURPLE -> AsxarColors.NeonPurple
     AccentTheme.RED_BLUE -> AsxarColors.NeonCrimson
     AccentTheme.NEON_BLUE -> Color(0xFF38BDF8)
     AccentTheme.NEON_PURPLE -> Color(0xFFC084FC)
@@ -41,7 +43,7 @@ fun secondaryAccentFor(theme: AccentTheme): Color = when (theme) {
 }
 
 private val AsxarDarkColorScheme = darkColorScheme(
-    primary = AsxarColors.NeonBlue,
+    primary = AsxarColors.NeonCrimson,
     secondary = AsxarColors.NeonPurple,
     tertiary = AsxarColors.NeonEmerald,
     background = AsxarColors.DeepBlack,
@@ -93,7 +95,7 @@ private val AsxarTypography = Typography(
 
 @Composable
 fun AsxarAzamTheme(
-    accentTheme: AccentTheme = AccentTheme.RED_BLUE,
+    accentTheme: AccentTheme = AccentTheme.RED_PURPLE,
     content: @Composable () -> Unit
 ) {
     val scheme = AsxarDarkColorScheme.copy(

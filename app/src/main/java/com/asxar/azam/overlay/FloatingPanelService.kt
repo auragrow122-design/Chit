@@ -188,10 +188,10 @@ class FloatingPanelService : Service() {
 
         // Collapsed Floating Orb (44dp neon pill)
         val orb = TextView(this).apply {
-            text = "AX"
+            text = "BS"
             textSize = 13f
             typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
-            setTextColor(Color.parseColor("#00D2FF"))
+            setTextColor(Color.parseColor("#FF2E4C"))
             gravity = Gravity.CENTER
             setPadding(dp(12), dp(10), dp(12), dp(10))
             visibility = if (isExpanded) View.GONE else View.VISIBLE
@@ -214,7 +214,7 @@ class FloatingPanelService : Service() {
         }
 
         val titleView = TextView(this).apply {
-            text = "ASXAR_AZAM"
+            text = "BRAWL STARS CLIENT"
             textSize = 12f
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
             setTextColor(Color.parseColor("#F1F5F9"))
@@ -257,7 +257,7 @@ class FloatingPanelService : Service() {
             gravity = Gravity.CENTER_VERTICAL
         }
 
-        val toggleSafeBtn = buildChipButton("Safe", "#00D2FF") {
+        val toggleSafeBtn = buildChipButton("Safe", "#A855F7") {
             prefs.update { it.copy(safeTouchZonesEnabled = !it.safeTouchZonesEnabled) }
             scheduleAutoCollapse()
         }
@@ -463,6 +463,7 @@ class FloatingPanelService : Service() {
         val alphaInt = (state.overlayAlpha.coerceIn(0.35f, 0.96f) * 255).roundToInt()
         val bgColor = Color.argb(alphaInt, 10, 14, 24)
         val strokeHex = when (state.accentTheme) {
+            AccentTheme.RED_PURPLE -> "#FF2E4C"
             AccentTheme.RED_BLUE -> "#FF2E4C"
             AccentTheme.NEON_BLUE -> "#00D2FF"
             AccentTheme.NEON_PURPLE -> "#A855F7"
