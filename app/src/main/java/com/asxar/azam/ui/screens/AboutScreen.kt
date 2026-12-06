@@ -82,7 +82,15 @@ fun AboutScreen(
             Spacer(modifier = Modifier.height(6.dp))
             PermissionLine(
                 name = "SYSTEM_ALERT_WINDOW",
-                desc = "Renders the transparent draggable floating panel over supported apps when enabled."
+                desc = "Renders the transparent floating HUD and touch-passthrough Enemy Highlight overlay."
+            )
+            PermissionLine(
+                name = "FOREGROUND_SERVICE_MEDIA_PROJECTION",
+                desc = "Runs real-time on-device MediaProjection screen detection when started by the user."
+            )
+            PermissionLine(
+                name = "POST_NOTIFICATIONS",
+                desc = "Displays active capture status and Detection Alert notifications on Android 13+."
             )
             PermissionLine(
                 name = "FOREGROUND_SERVICE_SPECIAL_USE",

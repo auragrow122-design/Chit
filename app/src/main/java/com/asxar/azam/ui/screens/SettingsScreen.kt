@@ -190,6 +190,72 @@ fun SettingsScreen(
             }
         )
 
+        // Visual Recognition Sensitivity (MediaProjection)
+        AsxarCard(borderColor = secondary.copy(alpha = 0.45f)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "Visual Recognition Sensitivity",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = AsxarColors.TextPrimary
+                )
+                Text(
+                    text = "${(state.visionSensitivity * 100).roundToInt()}%",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = secondary
+                )
+            }
+            Slider(
+                value = state.visionSensitivity,
+                onValueChange = { sens ->
+                    prefs.update { it.copy(visionSensitivity = sens) }
+                },
+                valueRange = 0.2f..1.0f,
+                colors = SliderDefaults.colors(
+                    thumbColor = secondary,
+                    activeTrackColor = secondary,
+                    inactiveTrackColor = AsxarColors.SurfaceDark
+                )
+            )
+            Text(
+                text = "Controls MediaProjection color-cluster sensitivity for Enemy Detection & Enemy Highlight.",
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                color = AsxarColors.TextSecondary
+            )
+        }
+
+        AsxarToggleRow(
+            title = "Enemy Detection (MediaProjection)",
+            subtitle = "Analyze screen frames for enemy-like visual targets",
+            checked = state.enemyDetectionEnabled,
+            accentColor = secondary,
+            onCheckedChange = { enabled ->
+                prefs.update { it.copy(enemyDetectionEnabled = enabled) }
+            }
+        )
+
+        AsxarToggleRow(
+            title = "Enemy Highlight Layer",
+            subtitle = "Render Red & Blue target brackets on a touch-passthrough overlay layer",
+            checked = state.enemyHighlightEnabled,
+            accentColor = primary,
+            onCheckedChange = { enabled ->
+                prefs.update { it.copy(enemyHighlightEnabled = enabled) }
+            }
+        )
+
+        AsxarToggleRow(
+            title = "Detection Alert",
+            subtitle = "Show visual & system alerts when suspected enemy objects appear",
+            checked = state.detectionAlertEnabled,
+            accentColor = AsxarColors.NeonCrimson,
+            onCheckedChange = { enabled ->
+                prefs.update { it.copy(detectionAlertEnabled = enabled) }
+            }
+        )
+
         // Overlay Transparency Slider
         AsxarCard {
             Row(

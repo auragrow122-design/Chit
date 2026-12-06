@@ -5,4 +5,8 @@
     <string name="overlay_channel_desc">Keeps the user-enabled floating companion HUD visible over supported apps.</string>
     <string name="overlay_notif_title">ASXAR_AZAM Overlay Active</string>
     <string name="overlay_notif_text">Tap to return to ASXAR_AZAM or collapse the floating HUD.</string>
+    <string name="projection_channel_name">ASXAR_AZAM Screen Detection</string>
+    <string name="projection_channel_desc">Active while MediaProjection visual screen detection is running.</string>
+    <string name="alert_channel_name">ASXAR_AZAM Detection Alerts</string>
+    <string name="alert_channel_desc">Alerts when a suspected enemy-like visual target is detected on screen.</string>
 </resources>

@@ -463,6 +463,7 @@ class FloatingPanelService : Service() {
         val alphaInt = (state.overlayAlpha.coerceIn(0.35f, 0.96f) * 255).roundToInt()
         val bgColor = Color.argb(alphaInt, 10, 14, 24)
         val strokeHex = when (state.accentTheme) {
+            AccentTheme.RED_BLUE -> "#FF2E4C"
             AccentTheme.NEON_BLUE -> "#00D2FF"
             AccentTheme.NEON_PURPLE -> "#A855F7"
             AccentTheme.DUAL_CYBER -> "#38BDF8"

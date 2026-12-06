@@ -30,6 +30,7 @@ import com.asxar.azam.data.AppPreferences
 import com.asxar.azam.launcher.BrawlStarsLauncher
 import com.asxar.azam.overlay.FloatingPanelService
 import com.asxar.azam.performance.Force120FpsManager
+import com.asxar.azam.projection.ScreenDetectionService
 import com.asxar.azam.ui.screens.AboutScreen
 import com.asxar.azam.ui.screens.GamePanelModule
 import com.asxar.azam.ui.screens.GamePanelScreen
@@ -43,6 +44,7 @@ import com.asxar.azam.ui.screens.panels.Force120FpsPanel
 import com.asxar.azam.ui.screens.panels.LegitModePanel
 import com.asxar.azam.ui.screens.panels.PerformanceMonitorPanel
 import com.asxar.azam.ui.screens.panels.PlayerStatisticsPanel
+import com.asxar.azam.ui.screens.panels.ScreenDetectionPanel
 import com.asxar.azam.ui.screens.panels.TriggerBotSimPanel
 import com.asxar.azam.ui.screens.panels.VisualOverlayPanel
 import com.asxar.azam.ui.theme.AsxarAzamTheme
@@ -102,6 +104,7 @@ class MainActivity : ComponentActivity() {
                         brawlStarsInstalled = brawlStarsInstalled,
                         onExitApp = {
                             Force120FpsManager.applyForce120Fps(this@MainActivity, false, false)
+                            ScreenDetectionService.stop(this@MainActivity)
                             FloatingPanelService.stop(this@MainActivity)
                             finishAndRemoveTask()
                         }
@@ -142,6 +145,7 @@ private fun AsxarNavHost(
                 prefs = prefs,
                 hasOverlayPermission = hasOverlayPermission,
                 brawlStarsInstalled = brawlStarsInstalled,
+                onOpenScreenDetection = { navController.navigate(GamePanelModule.SCREEN_DETECTION.route) },
                 onOpenForce120Fps = { navController.navigate(GamePanelModule.FORCE_120_FPS.route) },
                 onOpenGamePanel = { navController.navigate("game_panel") },
                 onOpenTriggerBot = { navController.navigate(GamePanelModule.TRIGGER_BOT.route) },
@@ -254,6 +258,15 @@ private fun AsxarNavHost(
             Force120FpsPanel(
                 state = state,
                 prefs = prefs,
+                onBack = { navController.popBackStack() }
+            )
+        }
+
+        composable(GamePanelModule.SCREEN_DETECTION.route) {
+            ScreenDetectionPanel(
+                state = state,
+                prefs = prefs,
+                hasOverlayPermission = hasOverlayPermission,
                 onBack = { navController.popBackStack() }
             )
         }

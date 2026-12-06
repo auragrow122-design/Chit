@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.ColorLens
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Radar
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Icon
@@ -109,6 +110,12 @@ enum class GamePanelModule(
         title = "FORCE 120 FPS",
         subtitle = "120Hz display & 60Hz experimental",
         icon = Icons.Default.Bolt
+    ),
+    SCREEN_DETECTION(
+        route = "panel/screen_detection",
+        title = "Screen Detection",
+        subtitle = "MediaProjection & enemy highlight",
+        icon = Icons.Default.Radar
     )
 }
 
@@ -149,6 +156,7 @@ fun GamePanelScreen(
                     GamePanelModule.PLAYER_STATISTICS -> "${state.loggedWins}W / ${state.loggedLosses}L"
                     GamePanelModule.TRIGGER_BOT -> if (state.triggerBotSimEnabled) "ACTIVE" else "SIM"
                     GamePanelModule.FORCE_120_FPS -> if (state.force120FpsEnabled) "ENABLE" else "OFF"
+                    GamePanelModule.SCREEN_DETECTION -> if (state.screenDetectionRunning) "LIVE" else "READY"
                     else -> "OPEN"
                 }
 

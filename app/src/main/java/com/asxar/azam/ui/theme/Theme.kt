@@ -12,27 +12,29 @@ import androidx.compose.ui.unit.sp
 import com.asxar.azam.data.AccentTheme
 
 object AsxarColors {
-    val DeepBlack = Color(0xFF05070D)
-    val SurfaceDark = Color(0xFF0C101C)
-    val CardSurface = Color(0xFF111829)
-    val CardBorder = Color(0xFF1E2942)
+    val DeepBlack = Color(0xFF04060B)
+    val SurfaceDark = Color(0xFF0A0E17)
+    val CardSurface = Color(0xFF0F1524)
+    val CardBorder = Color(0xFF1D283E)
     val NeonBlue = Color(0xFF00D2FF)
     val NeonPurple = Color(0xFFA855F7)
     val NeonEmerald = Color(0xFF10B981)
     val NeonAmber = Color(0xFFF59E0B)
-    val NeonCrimson = Color(0xFFF43F5E)
+    val NeonCrimson = Color(0xFFFF2E4C)
     val TextPrimary = Color(0xFFF1F5F9)
     val TextSecondary = Color(0xFF94A3B8)
     val TextMuted = Color(0xFF64748B)
 }
 
 fun primaryAccentFor(theme: AccentTheme): Color = when (theme) {
+    AccentTheme.RED_BLUE -> AsxarColors.NeonBlue
     AccentTheme.NEON_BLUE -> AsxarColors.NeonBlue
     AccentTheme.NEON_PURPLE -> AsxarColors.NeonPurple
     AccentTheme.DUAL_CYBER -> AsxarColors.NeonBlue
 }
 
 fun secondaryAccentFor(theme: AccentTheme): Color = when (theme) {
+    AccentTheme.RED_BLUE -> AsxarColors.NeonCrimson
     AccentTheme.NEON_BLUE -> Color(0xFF38BDF8)
     AccentTheme.NEON_PURPLE -> Color(0xFFC084FC)
     AccentTheme.DUAL_CYBER -> AsxarColors.NeonPurple
@@ -91,7 +93,7 @@ private val AsxarTypography = Typography(
 
 @Composable
 fun AsxarAzamTheme(
-    accentTheme: AccentTheme = AccentTheme.DUAL_CYBER,
+    accentTheme: AccentTheme = AccentTheme.RED_BLUE,
     content: @Composable () -> Unit
 ) {
     val scheme = AsxarDarkColorScheme.copy(

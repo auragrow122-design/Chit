@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.ExitToApp
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Radar
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.AlertDialog
@@ -75,6 +76,7 @@ fun MainMenuScreen(
     prefs: AppPreferences,
     hasOverlayPermission: Boolean,
     brawlStarsInstalled: Boolean,
+    onOpenScreenDetection: () -> Unit,
     onOpenForce120Fps: () -> Unit,
     onOpenGamePanel: () -> Unit,
     onOpenTriggerBot: () -> Unit,
@@ -275,6 +277,19 @@ fun MainMenuScreen(
                         valueColor = if (state.performanceModeEnabled) secondary else AsxarColors.TextMuted
                     )
                     StatusTextItem(
+                        label = "VISION SCAN",
+                        value = if (state.screenDetectionRunning) {
+                            "LIVE (${state.lastDetectedEnemyCount})"
+                        } else {
+                            "STANDBY"
+                        },
+                        valueColor = if (state.screenDetectionRunning) {
+                            if (state.lastDetectedEnemyCount > 0) AsxarColors.NeonCrimson else AsxarColors.NeonEmerald
+                        } else {
+                            AsxarColors.TextMuted
+                        }
+                    )
+                    StatusTextItem(
                         label = "TRIGGER SIM",
                         value = if (state.triggerBotSimEnabled) "ACTIVE" else "OFF",
                         valueColor = if (state.triggerBotSimEnabled) AsxarColors.NeonEmerald else AsxarColors.TextMuted
@@ -445,6 +460,19 @@ fun MainMenuScreen(
                 )
             }
         }
+
+        // Dedicated SCREEN DETECTION (MediaProjection) Entry
+        MenuRowButton(
+            title = "SCREEN DETECTION",
+            subtitle = if (state.screenDetectionRunning) {
+                "LIVE MediaProjection · Detected: ${state.lastDetectedEnemyCount} · Latency: ${state.lastVisionProcessMs}ms"
+            } else {
+                "MediaProjection Enemy Detection, Highlight Overlay & Detection Alert"
+            },
+            icon = Icons.Default.Radar,
+            accent = if (state.screenDetectionRunning) AsxarColors.NeonCrimson else primary,
+            onClick = onOpenScreenDetection
+        )
 
         // Dedicated TRIGGER BOT Tab Entry
         MenuRowButton(

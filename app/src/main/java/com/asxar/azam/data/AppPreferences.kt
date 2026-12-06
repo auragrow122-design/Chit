@@ -10,6 +10,7 @@ import java.util.Date
 import java.util.Locale
 
 enum class AccentTheme(val label: String) {
+    RED_BLUE("Red & Blue"),
     NEON_BLUE("Neon Blue"),
     NEON_PURPLE("Neon Purple"),
     DUAL_CYBER("Dual Cyber")
@@ -26,7 +27,7 @@ data class AsxarState(
     val showFpsInOverlay: Boolean = true,
     val showRamInOverlay: Boolean = true,
     val showBatteryInOverlay: Boolean = true,
-    val accentTheme: AccentTheme = AccentTheme.DUAL_CYBER,
+    val accentTheme: AccentTheme = AccentTheme.RED_BLUE,
     val neonGlowIntensity: Float = 0.85f,
     val cornerRadiusDp: Int = 16,
     val compactTextScale: Float = 1.0f,
@@ -41,6 +42,16 @@ data class AsxarState(
     val triggerBotAutoShootEnabled: Boolean = true,
     val triggerBotSensitivity: Float = 0.65f,
     val triggerBotReactionDelayMs: Int = 90,
+    val screenDetectionRunning: Boolean = false,
+    val enemyDetectionEnabled: Boolean = true,
+    val enemyHighlightEnabled: Boolean = true,
+    val detectionAlertEnabled: Boolean = true,
+    val visionSensitivity: Float = 0.65f,
+    val visionScanIntervalMs: Int = 160,
+    val screenDetectionsTotal: Int = 0,
+    val lastDetectedEnemyCount: Int = 0,
+    val lastVisionProcessMs: Int = 0,
+    val lastVisionStatus: String = "Standby",
     val gameLaunchCount: Int = 0,
     val screensAnalyzedCount: Int = 0,
     val aimDrillsCompleted: Int = 0,
@@ -61,9 +72,9 @@ class AppPreferences private constructor(context: Context) {
     val state: StateFlow<AsxarState> = _state.asStateFlow()
 
     private fun loadFromPrefs(): AsxarState {
-        val themeName = prefs.getString(KEY_ACCENT_THEME, AccentTheme.DUAL_CYBER.name)
+        val themeName = prefs.getString(KEY_ACCENT_THEME, AccentTheme.RED_BLUE.name)
         val theme = runCatching { AccentTheme.valueOf(themeName ?: "") }
-            .getOrDefault(AccentTheme.DUAL_CYBER)
+            .getOrDefault(AccentTheme.RED_BLUE)
 
         val savedLogs = prefs.getString(KEY_EVENT_LOGS, "")
             ?.split("\n")
@@ -96,6 +107,13 @@ class AppPreferences private constructor(context: Context) {
             triggerBotAutoShootEnabled = prefs.getBoolean(KEY_TRIGGER_AUTO_SHOOT, true),
             triggerBotSensitivity = prefs.getFloat(KEY_TRIGGER_SIM_SENS, 0.65f).coerceIn(0.2f, 1.0f),
             triggerBotReactionDelayMs = prefs.getInt(KEY_TRIGGER_REACTION_DELAY, 90).coerceIn(0, 400),
+            screenDetectionRunning = false,
+            enemyDetectionEnabled = prefs.getBoolean(KEY_ENEMY_DETECTION, true),
+            enemyHighlightEnabled = prefs.getBoolean(KEY_ENEMY_HIGHLIGHT, true),
+            detectionAlertEnabled = prefs.getBoolean(KEY_DETECTION_ALERT, true),
+            visionSensitivity = prefs.getFloat(KEY_VISION_SENSITIVITY, 0.65f).coerceIn(0.2f, 1.0f),
+            visionScanIntervalMs = prefs.getInt(KEY_VISION_INTERVAL_MS, 160).coerceIn(100, 350),
+            screenDetectionsTotal = prefs.getInt(KEY_SCREEN_DETECTIONS_TOTAL, 0),
             gameLaunchCount = prefs.getInt(KEY_LAUNCH_COUNT, 0),
             screensAnalyzedCount = prefs.getInt(KEY_SCANS_COUNT, 0),
             aimDrillsCompleted = prefs.getInt(KEY_AIM_DRILLS, 0),
@@ -184,6 +202,12 @@ class AppPreferences private constructor(context: Context) {
             .putBoolean(KEY_TRIGGER_AUTO_SHOOT, s.triggerBotAutoShootEnabled)
             .putFloat(KEY_TRIGGER_SIM_SENS, s.triggerBotSensitivity)
             .putInt(KEY_TRIGGER_REACTION_DELAY, s.triggerBotReactionDelayMs)
+            .putBoolean(KEY_ENEMY_DETECTION, s.enemyDetectionEnabled)
+            .putBoolean(KEY_ENEMY_HIGHLIGHT, s.enemyHighlightEnabled)
+            .putBoolean(KEY_DETECTION_ALERT, s.detectionAlertEnabled)
+            .putFloat(KEY_VISION_SENSITIVITY, s.visionSensitivity)
+            .putInt(KEY_VISION_INTERVAL_MS, s.visionScanIntervalMs)
+            .putInt(KEY_SCREEN_DETECTIONS_TOTAL, s.screenDetectionsTotal)
             .putInt(KEY_LAUNCH_COUNT, s.gameLaunchCount)
             .putInt(KEY_SCANS_COUNT, s.screensAnalyzedCount)
             .putInt(KEY_AIM_DRILLS, s.aimDrillsCompleted)
@@ -223,6 +247,12 @@ class AppPreferences private constructor(context: Context) {
         private const val KEY_TRIGGER_AUTO_SHOOT = "trigger_auto_shoot"
         private const val KEY_TRIGGER_SIM_SENS = "trigger_sim_sens"
         private const val KEY_TRIGGER_REACTION_DELAY = "trigger_reaction_delay"
+        private const val KEY_ENEMY_DETECTION = "enemy_detection"
+        private const val KEY_ENEMY_HIGHLIGHT = "enemy_highlight"
+        private const val KEY_DETECTION_ALERT = "detection_alert"
+        private const val KEY_VISION_SENSITIVITY = "vision_sensitivity"
+        private const val KEY_VISION_INTERVAL_MS = "vision_interval_ms"
+        private const val KEY_SCREEN_DETECTIONS_TOTAL = "screen_detections_total"
         private const val KEY_LAUNCH_COUNT = "launch_count"
         private const val KEY_SCANS_COUNT = "scans_count"
         private const val KEY_AIM_DRILLS = "aim_drills"
