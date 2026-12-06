@@ -38,7 +38,9 @@ data class AsxarState(
     val performanceModeEnabled: Boolean = false,
     val gameModeEnabled: Boolean = false,
     val triggerBotSimEnabled: Boolean = false,
+    val triggerBotAutoShootEnabled: Boolean = true,
     val triggerBotSensitivity: Float = 0.65f,
+    val triggerBotReactionDelayMs: Int = 90,
     val gameLaunchCount: Int = 0,
     val screensAnalyzedCount: Int = 0,
     val aimDrillsCompleted: Int = 0,
@@ -91,7 +93,9 @@ class AppPreferences private constructor(context: Context) {
             performanceModeEnabled = prefs.getBoolean(KEY_PERFORMANCE_MODE, false),
             gameModeEnabled = prefs.getBoolean(KEY_GAME_MODE, false),
             triggerBotSimEnabled = prefs.getBoolean(KEY_TRIGGER_SIM_ENABLED, false),
+            triggerBotAutoShootEnabled = prefs.getBoolean(KEY_TRIGGER_AUTO_SHOOT, true),
             triggerBotSensitivity = prefs.getFloat(KEY_TRIGGER_SIM_SENS, 0.65f).coerceIn(0.2f, 1.0f),
+            triggerBotReactionDelayMs = prefs.getInt(KEY_TRIGGER_REACTION_DELAY, 90).coerceIn(0, 400),
             gameLaunchCount = prefs.getInt(KEY_LAUNCH_COUNT, 0),
             screensAnalyzedCount = prefs.getInt(KEY_SCANS_COUNT, 0),
             aimDrillsCompleted = prefs.getInt(KEY_AIM_DRILLS, 0),
@@ -177,7 +181,9 @@ class AppPreferences private constructor(context: Context) {
             .putBoolean(KEY_PERFORMANCE_MODE, s.performanceModeEnabled)
             .putBoolean(KEY_GAME_MODE, s.gameModeEnabled)
             .putBoolean(KEY_TRIGGER_SIM_ENABLED, s.triggerBotSimEnabled)
+            .putBoolean(KEY_TRIGGER_AUTO_SHOOT, s.triggerBotAutoShootEnabled)
             .putFloat(KEY_TRIGGER_SIM_SENS, s.triggerBotSensitivity)
+            .putInt(KEY_TRIGGER_REACTION_DELAY, s.triggerBotReactionDelayMs)
             .putInt(KEY_LAUNCH_COUNT, s.gameLaunchCount)
             .putInt(KEY_SCANS_COUNT, s.screensAnalyzedCount)
             .putInt(KEY_AIM_DRILLS, s.aimDrillsCompleted)
@@ -214,7 +220,9 @@ class AppPreferences private constructor(context: Context) {
         private const val KEY_PERFORMANCE_MODE = "performance_mode"
         private const val KEY_GAME_MODE = "game_mode"
         private const val KEY_TRIGGER_SIM_ENABLED = "trigger_sim_enabled"
+        private const val KEY_TRIGGER_AUTO_SHOOT = "trigger_auto_shoot"
         private const val KEY_TRIGGER_SIM_SENS = "trigger_sim_sens"
+        private const val KEY_TRIGGER_REACTION_DELAY = "trigger_reaction_delay"
         private const val KEY_LAUNCH_COUNT = "launch_count"
         private const val KEY_SCANS_COUNT = "scans_count"
         private const val KEY_AIM_DRILLS = "aim_drills"

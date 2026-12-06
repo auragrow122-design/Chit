@@ -450,9 +450,9 @@ fun MainMenuScreen(
         MenuRowButton(
             title = "TRIGGER BOT",
             subtitle = if (state.triggerBotSimEnabled) {
-                "BOT ACTIVE · Test Simulator (Offline Practice Only)"
+                "BOT ACTIVE · Auto Shoot: ${if (state.triggerBotAutoShootEnabled) "ON" else "OFF"} · Delay: ${state.triggerBotReactionDelayMs}ms (Test Sim)"
             } else {
-                "BOT DISABLED · Open Test Simulator & Sensitivity Controls"
+                "BOT DISABLED · Detection Zone, Auto Shoot & Reaction Delay Simulator"
             },
             icon = Icons.Default.CenterFocusStrong,
             accent = if (state.triggerBotSimEnabled) AsxarColors.NeonEmerald else secondary,
