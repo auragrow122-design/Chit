@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CenterFocusStrong
 import androidx.compose.material.icons.filled.ColorLens
 import androidx.compose.material.icons.filled.Layers
@@ -96,6 +97,18 @@ enum class GamePanelModule(
         title = "Advanced Settings",
         subtitle = "Auto-collapse & event logs",
         icon = Icons.Default.Tune
+    ),
+    TRIGGER_BOT(
+        route = "panel/trigger_bot",
+        title = "Trigger Bot",
+        subtitle = "Test simulator & sensitivity",
+        icon = Icons.Default.CenterFocusStrong
+    ),
+    FORCE_120_FPS(
+        route = "panel/force_120_fps",
+        title = "FORCE 120 FPS",
+        subtitle = "120Hz display & 60Hz experimental",
+        icon = Icons.Default.Bolt
     )
 }
 
@@ -134,6 +147,8 @@ fun GamePanelScreen(
                     GamePanelModule.VISUAL_OVERLAY -> if (state.overlayRunning) "ACTIVE" else "READY"
                     GamePanelModule.AIM_TRAINING -> if (state.bestAimReactionMs > 0) "${state.bestAimReactionMs}ms" else "DRILL"
                     GamePanelModule.PLAYER_STATISTICS -> "${state.loggedWins}W / ${state.loggedLosses}L"
+                    GamePanelModule.TRIGGER_BOT -> if (state.triggerBotSimEnabled) "ACTIVE" else "SIM"
+                    GamePanelModule.FORCE_120_FPS -> if (state.force120FpsEnabled) "ENABLE" else "OFF"
                     else -> "OPEN"
                 }
 

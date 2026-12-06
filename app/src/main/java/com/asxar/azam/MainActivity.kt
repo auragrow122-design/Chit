@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,6 +29,7 @@ import androidx.navigation.compose.rememberNavController
 import com.asxar.azam.data.AppPreferences
 import com.asxar.azam.launcher.BrawlStarsLauncher
 import com.asxar.azam.overlay.FloatingPanelService
+import com.asxar.azam.performance.Force120FpsManager
 import com.asxar.azam.ui.screens.AboutScreen
 import com.asxar.azam.ui.screens.GamePanelModule
 import com.asxar.azam.ui.screens.GamePanelScreen
@@ -37,9 +39,11 @@ import com.asxar.azam.ui.screens.panels.AdvancedSettingsPanel
 import com.asxar.azam.ui.screens.panels.AiScreenAnalysisPanel
 import com.asxar.azam.ui.screens.panels.AimTrainingPanel
 import com.asxar.azam.ui.screens.panels.CustomInterfacePanel
+import com.asxar.azam.ui.screens.panels.Force120FpsPanel
 import com.asxar.azam.ui.screens.panels.LegitModePanel
 import com.asxar.azam.ui.screens.panels.PerformanceMonitorPanel
 import com.asxar.azam.ui.screens.panels.PlayerStatisticsPanel
+import com.asxar.azam.ui.screens.panels.TriggerBotSimPanel
 import com.asxar.azam.ui.screens.panels.VisualOverlayPanel
 import com.asxar.azam.ui.theme.AsxarAzamTheme
 import com.asxar.azam.ui.theme.AsxarColors
@@ -67,6 +71,19 @@ class MainActivity : ComponentActivity() {
                 mutableStateOf(BrawlStarsLauncher.isBrawlStarsInstalled(this))
             }
 
+            LaunchedEffect(
+                state.force120FpsEnabled,
+                state.fps120ModeEnabled,
+                state.experimental60HzMode
+            ) {
+                val active = state.force120FpsEnabled || state.fps120ModeEnabled
+                Force120FpsManager.applyForce120Fps(
+                    activity = this@MainActivity,
+                    enable = active,
+                    experimental60Hz = state.experimental60HzMode
+                )
+            }
+
             LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
                 hasOverlayPerm = BrawlStarsLauncher.hasOverlayPermission(this@MainActivity)
                 brawlStarsInstalled = BrawlStarsLauncher.isBrawlStarsInstalled(this@MainActivity)
@@ -84,6 +101,7 @@ class MainActivity : ComponentActivity() {
                         hasOverlayPermission = hasOverlayPerm,
                         brawlStarsInstalled = brawlStarsInstalled,
                         onExitApp = {
+                            Force120FpsManager.applyForce120Fps(this@MainActivity, false, false)
                             FloatingPanelService.stop(this@MainActivity)
                             finishAndRemoveTask()
                         }
@@ -91,6 +109,13 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onDestroy() {
+        if (isFinishing) {
+            Force120FpsManager.applyForce120Fps(this, false, false)
+        }
+        super.onDestroy()
     }
 }
 
@@ -103,19 +128,23 @@ private fun AsxarNavHost(
 ) {
     val navController = rememberNavController()
     val state by prefs.state.collectAsStateWithLifecycle()
+    val transitionDuration = if (state.performanceModeEnabled) 60 else 180
 
     NavHost(
         navController = navController,
         startDestination = "main_menu",
-        enterTransition = { fadeIn(animationSpec = tween(180)) },
-        exitTransition = { fadeOut(animationSpec = tween(150)) }
+        enterTransition = { fadeIn(animationSpec = tween(transitionDuration)) },
+        exitTransition = { fadeOut(animationSpec = tween(transitionDuration)) }
     ) {
         composable("main_menu") {
             MainMenuScreen(
                 state = state,
+                prefs = prefs,
                 hasOverlayPermission = hasOverlayPermission,
                 brawlStarsInstalled = brawlStarsInstalled,
+                onOpenForce120Fps = { navController.navigate(GamePanelModule.FORCE_120_FPS.route) },
                 onOpenGamePanel = { navController.navigate("game_panel") },
+                onOpenTriggerBot = { navController.navigate(GamePanelModule.TRIGGER_BOT.route) },
                 onOpenSettings = { navController.navigate("settings") },
                 onOpenAbout = { navController.navigate("about") },
                 onExitApp = onExitApp
@@ -192,6 +221,7 @@ private fun AsxarNavHost(
         composable(GamePanelModule.PERFORMANCE_MONITOR.route) {
             PerformanceMonitorPanel(
                 state = state,
+                prefs = prefs,
                 onBack = { navController.popBackStack() }
             )
         }
@@ -206,6 +236,22 @@ private fun AsxarNavHost(
 
         composable(GamePanelModule.ADVANCED_SETTINGS.route) {
             AdvancedSettingsPanel(
+                state = state,
+                prefs = prefs,
+                onBack = { navController.popBackStack() }
+            )
+        }
+
+        composable(GamePanelModule.TRIGGER_BOT.route) {
+            TriggerBotSimPanel(
+                state = state,
+                prefs = prefs,
+                onBack = { navController.popBackStack() }
+            )
+        }
+
+        composable(GamePanelModule.FORCE_120_FPS.route) {
+            Force120FpsPanel(
                 state = state,
                 prefs = prefs,
                 onBack = { navController.popBackStack() }

@@ -55,9 +55,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.asxar.azam.data.AppPreferences
 import com.asxar.azam.data.AsxarState
+import com.asxar.azam.performance.Force120FpsManager
 import com.asxar.azam.telemetry.DeviceTelemetry
 import com.asxar.azam.telemetry.DeviceTelemetrySnapshot
-import com.asxar.azam.telemetry.LiveFpsTracker
+import com.asxar.azam.telemetry.LiveFrameMetrics
+import com.asxar.azam.telemetry.LiveFrameMetricsTracker
+import java.util.Locale
 import com.asxar.azam.ui.components.AsxarCard
 import com.asxar.azam.ui.components.AsxarPrimaryButton
 import com.asxar.azam.ui.components.AsxarScreenHeader
@@ -303,6 +306,7 @@ fun AimTrainingPanel(
     prefs: AppPreferences,
     onBack: () -> Unit
 ) {
+    val context = LocalContext.current
     val primary = primaryAccentFor(state.accentTheme)
     val secondary = secondaryAccentFor(state.accentTheme)
 
@@ -314,6 +318,18 @@ fun AimTrainingPanel(
     var streak by remember { mutableIntStateOf(0) }
     var lastReactionMs by remember { mutableIntStateOf(0) }
     val reactionList = remember { mutableStateListOf<Int>() }
+    var aimMetrics by remember {
+        mutableStateOf(LiveFrameMetrics(60, 16.6f, 0f, 0))
+    }
+    val screenHz = remember { DeviceTelemetry.readSnapshot(context).displayRefreshHz }
+
+    DisposableEffect(state.force120FpsEnabled) {
+        val tracker = LiveFrameMetricsTracker(reportHintSession = state.force120FpsEnabled) { m ->
+            aimMetrics = m
+        }
+        tracker.start()
+        onDispose { tracker.stop() }
+    }
 
     var arenaSize by remember { mutableStateOf(IntSize(600, 600)) }
     var targetX by remember { mutableStateOf(300f) }
@@ -434,7 +450,7 @@ fun AimTrainingPanel(
             }
         }
 
-        // Live Stats Bar
+        // Live Stats Bar (Uncapped VSync Aim Arena)
         AsxarCard {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -447,7 +463,7 @@ fun AimTrainingPanel(
                     if (lastReactionMs > 0) "${lastReactionMs}ms" else "--",
                     primary
                 )
-                MetricCol("Streak", "${streak}x", AsxarColors.NeonEmerald)
+                MetricCol("UI / Screen", "${aimMetrics.vsyncFps} / ${screenHz}Hz", AsxarColors.NeonEmerald)
             }
         }
 
@@ -680,17 +696,25 @@ fun PlayerStatisticsPanel(
 @Composable
 fun PerformanceMonitorPanel(
     state: AsxarState,
+    prefs: AppPreferences,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
+    val activity = context as? android.app.Activity
     val primary = primaryAccentFor(state.accentTheme)
     val secondary = secondaryAccentFor(state.accentTheme)
 
     var snapshot by remember { mutableStateOf<DeviceTelemetrySnapshot>(DeviceTelemetry.readSnapshot(context)) }
-    var liveFps by remember { mutableIntStateOf(60) }
+    var frameMetrics by remember {
+        mutableStateOf(LiveFrameMetrics(snapshot.displayRefreshHz, 16.6f, 0f, 0))
+    }
 
-    DisposableEffect(Unit) {
-        val tracker = LiveFpsTracker { fps -> liveFps = fps }
+    val force120Active = state.force120FpsEnabled || state.fps120ModeEnabled
+
+    DisposableEffect(force120Active) {
+        val tracker = LiveFrameMetricsTracker(reportHintSession = force120Active) { m ->
+            frameMetrics = m
+        }
         tracker.start()
         onDispose { tracker.stop() }
     }
@@ -716,7 +740,7 @@ fun PerformanceMonitorPanel(
     ) {
         AsxarScreenHeader(
             title = "Performance Monitor",
-            subtitle = "Real-time Android hardware & frame telemetry",
+            subtitle = "Real VSync FPS, Display Hz, Temp & RAM Telemetry",
             onBack = onBack
         )
 
@@ -725,15 +749,81 @@ fun PerformanceMonitorPanel(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                MetricCol("Live UI FPS", "$liveFps", primary)
+                MetricCol(
+                    "Real UI FPS",
+                    "${frameMetrics.vsyncFps} (${String.format(Locale.US, "%.1f", frameMetrics.avgFrameMs)}ms)",
+                    primary
+                )
                 MetricCol("Display Hz", "${snapshot.displayRefreshHz} Hz", secondary)
                 MetricCol(
-                    "Battery",
-                    "${snapshot.batteryPercent}% · ${snapshot.batteryTempC.roundToInt()}°C",
+                    "Temp / Bat",
+                    "${snapshot.batteryTempC.roundToInt()}°C · ${snapshot.batteryPercent}%",
                     if (snapshot.batteryTempC >= 42f) AsxarColors.NeonAmber else AsxarColors.NeonEmerald
                 )
             }
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "Status: ${snapshot.performanceStatus} · Modes: ${snapshot.supportedRefreshRatesHz.joinToString(", ") { "${it}Hz" }}",
+                style = MaterialTheme.typography.labelMedium,
+                color = AsxarColors.TextSecondary
+            )
         }
+
+        AsxarToggleRow(
+            title = "FORCE 120 FPS MODE",
+            subtitle = if (snapshot.supports120Hz) {
+                "Requests 120Hz display mode, Sustained Performance & Hint Session"
+            } else {
+                "Max screen rate: ${snapshot.maxRefreshHz} Hz · Exp 60Hz: ${if (state.experimental60HzMode) "ON" else "OFF"}"
+            },
+            checked = force120Active,
+            accentColor = primary,
+            onCheckedChange = { enable ->
+                prefs.update {
+                    it.copy(
+                        force120FpsEnabled = enable,
+                        fps120ModeEnabled = enable
+                    )
+                }
+                if (activity != null) {
+                    Force120FpsManager.applyForce120Fps(activity, enable, state.experimental60HzMode)
+                }
+                prefs.appendLog(
+                    if (enable) "FORCE 120 FPS ON"
+                    else "FORCE 120 FPS OFF · Original settings restored"
+                )
+            }
+        )
+
+        if (force120Active && !snapshot.supports120Hz) {
+            AsxarCard(
+                borderColor = AsxarColors.NeonAmber.copy(alpha = 0.6f),
+                onClick = { DeviceTelemetry.openDisplaySettings(context) }
+            ) {
+                Text(
+                    text = "Warning: 120Hz Not Supported",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = AsxarColors.NeonAmber
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "This device reports a maximum display refresh rate of ${snapshot.maxRefreshHz} Hz. Tap to open Android Display Settings.",
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                    color = AsxarColors.TextSecondary
+                )
+            }
+        }
+
+        AsxarToggleRow(
+            title = "PERFORMANCE MODE",
+            subtitle = "Reduces UI shader/glow animations for faster response",
+            checked = state.performanceModeEnabled,
+            accentColor = secondary,
+            onCheckedChange = { enable ->
+                prefs.update { it.copy(performanceModeEnabled = enable) }
+                prefs.appendLog("Performance Mode ${if (enable) "ON" else "OFF"}")
+            }
+        )
 
         AsxarCard {
             Row(

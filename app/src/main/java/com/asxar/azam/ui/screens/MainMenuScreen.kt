@@ -1,7 +1,9 @@
 package com.asxar.azam.ui.screens
 
+import android.app.Activity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +19,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.CenterFocusStrong
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.ExitToApp
 import androidx.compose.material.icons.filled.Info
@@ -29,6 +33,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,63 +49,144 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.asxar.azam.data.AppPreferences
 import com.asxar.azam.data.AsxarState
 import com.asxar.azam.launcher.BrawlStarsLauncher
 import com.asxar.azam.launcher.LaunchOutcome
 import com.asxar.azam.overlay.FloatingPanelService
+import com.asxar.azam.performance.Force120FpsManager
+import com.asxar.azam.telemetry.DeviceTelemetry
+import com.asxar.azam.telemetry.DeviceTelemetrySnapshot
+import com.asxar.azam.telemetry.LiveFrameMetrics
+import com.asxar.azam.telemetry.LiveFrameMetricsTracker
 import com.asxar.azam.ui.components.AsxarCard
 import com.asxar.azam.ui.components.AsxarPrimaryButton
+import com.asxar.azam.ui.components.AsxarToggleRow
 import com.asxar.azam.ui.theme.AsxarColors
 import com.asxar.azam.ui.theme.primaryAccentFor
 import com.asxar.azam.ui.theme.secondaryAccentFor
+import kotlinx.coroutines.delay
+import java.util.Locale
+import kotlin.math.roundToInt
 
 @Composable
 fun MainMenuScreen(
     state: AsxarState,
+    prefs: AppPreferences,
     hasOverlayPermission: Boolean,
     brawlStarsInstalled: Boolean,
+    onOpenForce120Fps: () -> Unit,
     onOpenGamePanel: () -> Unit,
+    onOpenTriggerBot: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenAbout: () -> Unit,
     onExitApp: () -> Unit
 ) {
     val context = LocalContext.current
+    val activity = context as? Activity
     val primary = primaryAccentFor(state.accentTheme)
     val secondary = secondaryAccentFor(state.accentTheme)
 
     var showInstallDialog by remember { mutableStateOf(false) }
     var launchErrorMsg by remember { mutableStateOf<String?>(null) }
 
+    var telemetry by remember {
+        mutableStateOf<DeviceTelemetrySnapshot>(DeviceTelemetry.readSnapshot(context))
+    }
+    var frameMetrics by remember {
+        mutableStateOf(
+            LiveFrameMetrics(
+                vsyncFps = telemetry.displayRefreshHz,
+                avgFrameMs = 1000f / telemetry.displayRefreshHz.coerceAtLeast(1),
+                jitterMs = 0f,
+                sub9msPct = 0
+            )
+        )
+    }
+
+    val any120Active = state.force120FpsEnabled || state.fps120ModeEnabled
+
+    DisposableEffect(any120Active) {
+        val tracker = LiveFrameMetricsTracker(reportHintSession = any120Active) { measured ->
+            frameMetrics = measured
+        }
+        tracker.start()
+        onDispose { tracker.stop() }
+    }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            telemetry = DeviceTelemetry.readSnapshot(context)
+            delay(1200L)
+        }
+    }
+
+    fun toggleForce120(enable: Boolean) {
+        prefs.update {
+            it.copy(
+                force120FpsEnabled = enable,
+                fps120ModeEnabled = enable
+            )
+        }
+        if (activity != null) {
+            Force120FpsManager.applyForce120Fps(activity, enable, state.experimental60HzMode)
+        }
+        prefs.appendLog(
+            if (enable) "FORCE 120 FPS ENABLED (Screen: ${telemetry.displayRefreshHz}Hz / Max: ${telemetry.maxRefreshHz}Hz)"
+            else "FORCE 120 FPS DISABLED · Original settings restored"
+        )
+    }
+
+    val handleLaunchBrawlStars = {
+        when (val result = BrawlStarsLauncher.launchBrawlStars(context)) {
+            LaunchOutcome.Launched -> {
+                prefs.update { it.copy(gameModeEnabled = true) }
+            }
+            LaunchOutcome.NotInstalled -> {
+                prefs.update { it.copy(gameModeEnabled = false) }
+                showInstallDialog = true
+            }
+            is LaunchOutcome.Error -> {
+                prefs.update { it.copy(gameModeEnabled = false) }
+                launchErrorMsg = result.message
+            }
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(AsxarColors.DeepBlack)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(horizontal = 20.dp, vertical = 22.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Brand Header Card
+        // Brand Dashboard Header Card
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(20.dp))
                 .background(
-                    Brush.linearGradient(
-                        colors = listOf(
-                            Color(0xFF0E162B),
-                            Color(0xFF15122B),
-                            Color(0xFF0A101E)
+                    if (state.performanceModeEnabled) {
+                        Brush.linearGradient(listOf(Color(0xFF0C1220), Color(0xFF0C1220)))
+                    } else {
+                        Brush.linearGradient(
+                            colors = listOf(
+                                Color(0xFF0E162B),
+                                Color(0xFF15122B),
+                                Color(0xFF0A101E)
+                            )
                         )
-                    )
+                    }
                 )
                 .border(
                     width = 1.dp,
                     brush = Brush.horizontalGradient(listOf(primary, secondary)),
                     shape = RoundedCornerShape(20.dp)
                 )
-                .padding(20.dp)
+                .padding(18.dp)
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -119,7 +206,7 @@ fun MainMenuScreen(
                             modifier = Modifier.size(24.dp)
                         )
                     }
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "ASXAR_AZAM",
                             style = MaterialTheme.typography.headlineLarge.copy(
@@ -129,32 +216,68 @@ fun MainMenuScreen(
                             color = AsxarColors.TextPrimary
                         )
                         Text(
-                            text = "Tactical Companion · Fair-Play Overlay",
+                            text = "Gaming Dashboard · Fair-Play Companion",
                             style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
                             color = primary
                         )
                     }
                 }
 
-                // Live Runtime Status Line
+                // Live Separated Telemetry Strip (Real UI VSync FPS vs Hardware Screen Hz)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     StatusTextItem(
-                        label = "Brawl Stars",
-                        value = if (brawlStarsInstalled) "Installed" else "Not Found",
-                        valueColor = if (brawlStarsInstalled) AsxarColors.NeonEmerald else AsxarColors.NeonAmber
+                        label = "Real UI FPS",
+                        value = "${frameMetrics.vsyncFps} FPS (${String.format(Locale.US, "%.1f", frameMetrics.avgFrameMs)}ms)",
+                        valueColor = primary
                     )
                     StatusTextItem(
-                        label = "Overlay Perm",
-                        value = if (hasOverlayPermission) "Granted" else "Required",
-                        valueColor = if (hasOverlayPermission) primary else AsxarColors.NeonAmber
+                        label = "Screen Hz",
+                        value = "${telemetry.displayRefreshHz} / ${telemetry.maxRefreshHz}Hz",
+                        valueColor = secondary
                     )
                     StatusTextItem(
-                        label = "Floating HUD",
-                        value = if (state.overlayRunning) "Active" else "Standby",
-                        valueColor = if (state.overlayRunning) secondary else AsxarColors.TextMuted
+                        label = "Temp / State",
+                        value = "${telemetry.batteryTempC.roundToInt()}°C · ${telemetry.performanceStatus.substringBefore(" (")}",
+                        valueColor = if (telemetry.batteryTempC >= 42f) AsxarColors.NeonAmber else AsxarColors.NeonEmerald
+                    )
+                }
+
+                // Feature Status Matrix
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    StatusTextItem(
+                        label = "GAME MODE",
+                        value = if (state.gameModeEnabled) "ON" else "OFF",
+                        valueColor = if (state.gameModeEnabled) AsxarColors.NeonEmerald else AsxarColors.TextMuted
+                    )
+                    StatusTextItem(
+                        label = "FORCE 120",
+                        value = when {
+                            any120Active && telemetry.supports120Hz -> "ENABLE (120Hz)"
+                            any120Active && state.experimental60HzMode -> "EXP 60Hz"
+                            any120Active -> "ENABLE (${telemetry.maxRefreshHz}Hz)"
+                            else -> "DISABLE"
+                        },
+                        valueColor = when {
+                            any120Active && telemetry.supports120Hz -> AsxarColors.NeonEmerald
+                            any120Active -> AsxarColors.NeonAmber
+                            else -> AsxarColors.TextMuted
+                        }
+                    )
+                    StatusTextItem(
+                        label = "PERF MODE",
+                        value = if (state.performanceModeEnabled) "ON" else "OFF",
+                        valueColor = if (state.performanceModeEnabled) secondary else AsxarColors.TextMuted
+                    )
+                    StatusTextItem(
+                        label = "TRIGGER SIM",
+                        value = if (state.triggerBotSimEnabled) "ACTIVE" else "OFF",
+                        valueColor = if (state.triggerBotSimEnabled) AsxarColors.NeonEmerald else AsxarColors.TextMuted
                     )
                 }
             }
@@ -166,12 +289,141 @@ fun MainMenuScreen(
             icon = Icons.Default.PlayArrow,
             primaryColor = primary,
             secondaryColor = secondary,
-            onClick = {
-                when (val result = BrawlStarsLauncher.launchBrawlStars(context)) {
-                    LaunchOutcome.Launched -> Unit
-                    LaunchOutcome.NotInstalled -> showInstallDialog = true
-                    is LaunchOutcome.Error -> launchErrorMsg = result.message
+            onClick = handleLaunchBrawlStars
+        )
+
+        // Dashboard Animated Control Switches
+        AsxarToggleRow(
+            title = "GAME MODE",
+            subtitle = if (brawlStarsInstalled) {
+                "ON launches official Brawl Stars with overlay; OFF stops floating HUD"
+            } else {
+                "Brawl Stars not found on device · tap PLAY to install"
+            },
+            checked = state.gameModeEnabled,
+            accentColor = AsxarColors.NeonEmerald,
+            onCheckedChange = { enable ->
+                if (enable) {
+                    handleLaunchBrawlStars()
+                } else {
+                    prefs.update { it.copy(gameModeEnabled = false) }
+                    FloatingPanelService.stop(context)
+                    prefs.appendLog("Game Mode turned OFF")
                 }
+            }
+        )
+
+        // Large Prominent FORCE 120 FPS Action Button
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(
+                    Brush.horizontalGradient(
+                        colors = if (any120Active) {
+                            listOf(AsxarColors.NeonEmerald, primary)
+                        } else {
+                            listOf(Color(0xFF0E1D38), Color(0xFF1A1238))
+                        }
+                    )
+                )
+                .border(
+                    width = 1.5.dp,
+                    color = if (any120Active) AsxarColors.NeonEmerald else primary.copy(alpha = 0.7f),
+                    shape = RoundedCornerShape(16.dp)
+                )
+                .clickable { toggleForce120(!any120Active) }
+                .padding(vertical = 18.dp, horizontal = 18.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                    Icon(
+                        imageVector = Icons.Default.Bolt,
+                        contentDescription = null,
+                        tint = if (any120Active) Color(0xFF040711) else primary,
+                        modifier = Modifier.size(28.dp)
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column {
+                        Text(
+                            text = if (any120Active) "FORCE 120 FPS · ENABLE" else "FORCE 120 FPS",
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = 0.8.sp
+                            ),
+                            color = if (any120Active) Color(0xFF040711) else AsxarColors.TextPrimary
+                        )
+                        Text(
+                            text = if (any120Active) {
+                                "Tap to DISABLE & restore original settings"
+                            } else {
+                                "Screen: ${telemetry.displayRefreshHz}Hz · UI FPS: ${frameMetrics.vsyncFps} · Tap to activate"
+                            },
+                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 11.sp),
+                            color = if (any120Active) Color(0xFF081421) else AsxarColors.TextSecondary
+                        )
+                    }
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(
+                            if (any120Active) Color(0xFF040711).copy(alpha = 0.16f)
+                            else primary.copy(alpha = 0.16f)
+                        )
+                        .clickable { onOpenForce120Fps() }
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                ) {
+                    Text(
+                        text = "CONFIG",
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                        color = if (any120Active) Color(0xFF040711) else primary
+                    )
+                }
+            }
+        }
+
+        // ENABLE / DISABLE Switch for FORCE 120 FPS
+        AsxarToggleRow(
+            title = "FORCE 120 FPS (ENABLE / DISABLE)",
+            subtitle = "Screen: ${telemetry.displayRefreshHz} Hz · Supported: ${telemetry.supportedRefreshRatesHz.joinToString("/") { "${it}Hz" }} · Exp 60Hz: ${if (state.experimental60HzMode) "ON" else "OFF"}",
+            checked = any120Active,
+            accentColor = AsxarColors.NeonEmerald,
+            onCheckedChange = { enable -> toggleForce120(enable) }
+        )
+
+        // Warning when device hardware does not support 120Hz
+        if (any120Active && !telemetry.supports120Hz) {
+            AsxarCard(
+                borderColor = AsxarColors.NeonAmber.copy(alpha = 0.65f),
+                onClick = onOpenForce120Fps
+            ) {
+                Text(
+                    text = "Экран ${telemetry.maxRefreshHz} Гц (120 Гц не поддерживается матрицей)",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = AsxarColors.NeonAmber
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "Реальная частота экрана: ${telemetry.displayRefreshHz} Гц. Нажмите, чтобы открыть настройки FORCE 120 FPS и Экспериментальный режим 60 Гц.",
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                    color = AsxarColors.TextSecondary
+                )
+            }
+        }
+
+        AsxarToggleRow(
+            title = "PERFORMANCE MODE",
+            subtitle = "Low-overhead UI rendering · ${telemetry.performanceStatus} · ${telemetry.availRamMb}MB RAM free",
+            checked = state.performanceModeEnabled,
+            accentColor = secondary,
+            onCheckedChange = { enable ->
+                prefs.update { it.copy(performanceModeEnabled = enable) }
+                prefs.appendLog("Performance Mode ${if (enable) "enabled" else "disabled"}")
             }
         )
 
@@ -194,48 +446,23 @@ fun MainMenuScreen(
             }
         }
 
-        // Quick Floating Overlay Toggle Card
-        AsxarCard(
-            borderColor = if (state.overlayRunning) secondary.copy(alpha = 0.6f) else AsxarColors.CardBorder,
-            onClick = {
-                if (!hasOverlayPermission) {
-                    BrawlStarsLauncher.openOverlayPermissionSettings(context)
-                } else if (state.overlayRunning) {
-                    FloatingPanelService.stop(context)
-                } else {
-                    FloatingPanelService.start(context)
-                }
-            }
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = if (state.overlayRunning) "Floating Panel: ON" else "Floating Panel: OFF",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = if (state.overlayRunning) secondary else AsxarColors.TextPrimary
-                    )
-                    Text(
-                        text = "Tap to ${if (state.overlayRunning) "stop" else "launch"} the draggable overlay HUD",
-                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
-                        color = AsxarColors.TextSecondary
-                    )
-                }
-                Text(
-                    text = if (state.overlayRunning) "STOP" else "START",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = primary
-                )
-            }
-        }
+        // Dedicated TRIGGER BOT Tab Entry
+        MenuRowButton(
+            title = "TRIGGER BOT",
+            subtitle = if (state.triggerBotSimEnabled) {
+                "BOT ACTIVE · Test Simulator (Offline Practice Only)"
+            } else {
+                "BOT DISABLED · Open Test Simulator & Sensitivity Controls"
+            },
+            icon = Icons.Default.CenterFocusStrong,
+            accent = if (state.triggerBotSimEnabled) AsxarColors.NeonEmerald else secondary,
+            onClick = onOpenTriggerBot
+        )
 
         // Main Menu Navigation Items
         MenuRowButton(
             title = "GAME PANEL",
-            subtitle = "Legit Mode, AI Screen Analysis, Visual Overlay, Aim Training & 4 more tools",
+            subtitle = "Legit Mode, AI Screen Analysis, Visual Overlay, Aim Training & Telemetry",
             icon = Icons.Default.Dashboard,
             accent = primary,
             onClick = onOpenGamePanel

@@ -506,7 +506,7 @@ class FloatingPanelService : Service() {
                 val state = prefs.state.value
                 val snap = DeviceTelemetry.readSnapshot(this@FloatingPanelService)
                 val parts = mutableListOf<String>()
-                if (state.showFpsInOverlay) parts += "${latestFps} FPS"
+                if (state.showFpsInOverlay) parts += "${latestFps}fps/${snap.displayRefreshHz}Hz"
                 if (state.showRamInOverlay) parts += "${snap.availRamMb}MB free"
                 if (state.showBatteryInOverlay) {
                     parts += "${snap.batteryPercent}% (${snap.batteryTempC.roundToInt()}°C)"
